@@ -5,9 +5,11 @@ This script writes the prompt, checks that five facts are actually in it,
 and writes producer.html with one link that opens the queue already filled in.
 
 The delivered prompt is six short sentences from the sourced facts.
-Phase 0's word cap is a hard limit on that path. Claude (Sonnet 4.6
-through OpenRouter) and the older narrative template are experiment
-flags only. The key stays in the fleet vault; this script never writes it down.
+Phase 0's word cap is a hard limit on that path. A model squeeze
+(--squeeze: the Spark's own `codex exec` login, the ChatGPT subscription,
+no per-call bill) and the older narrative template are experiment flags only.
+FLEET-1821, Nov 28 2026: the squeeze moved off OpenRouter (it was Sonnet 4.6
+there) after Jon: "we should not be calling models that we have subs for".
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import html
 import json
 import re
 import subprocess
+import tempfile
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -26,9 +29,8 @@ from pathlib import Path
 NEWS_URL = "https://limitededitionjonathan.com/news-factory"
 SUBSTACK_FEED = "https://limitededitionjonathan.substack.com/feed"
 ORIGIN = "https://spark-3368.tail6e7cfb.ts.net:8998/"
-# Sonnet 5.5 spends a short budget on reasoning and returns content=null.
-# This squeeze is a word cap over facts we already filtered, so 4.6 is enough.
-MODEL = "anthropic/claude-sonnet-4.6"
+# The squeeze is a word cap over facts we already filtered: Codex's default model at low effort is enough.
+MODEL = "codex"
 VOICE = "NATF2.pt"
 FLEET_SQL = Path.home() / ".claude/skills/fleet-context/scripts/fleet-sql"
 
@@ -41,13 +43,6 @@ def fleet_sql(query: str) -> str:
         ["bash", str(FLEET_SQL), query, "-tA"],
         text=True,
     )
-
-
-def fleet_get(name: str) -> str:
-    value = subprocess.check_output(["fleet", "get", name], text=True).strip()
-    if not value:
-        raise RuntimeError(f"fleet get {name} returned nothing")
-    return value.splitlines()[-1].strip()
 
 
 def fetch(url: str) -> str:
@@ -191,36 +186,16 @@ def squeeze(bundle: dict, words: int) -> str:
         + "\nThe episode topic is the News Factory story. "
         "Mention the Substack title only if it still fits the word cap."
     )
-    key = fleet_get("OPENROUTER_API_KEY")
-    body = json.dumps(
-        {
-            "model": MODEL,
-            "temperature": 0.2,
-            "max_tokens": 800,
-            "reasoning": {"enabled": False},
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-        }
-    ).encode()
-    request = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions",
-        data=body,
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=90) as response:
-        payload = json.loads(response.read().decode())
-    if "error" in payload:
-        raise RuntimeError(json.dumps(payload["error"])[:1500])
-    message = payload["choices"][0]["message"]
-    text = message.get("content") or ""
+    with tempfile.TemporaryDirectory(prefix="call-setup-") as tmp:
+        subprocess.run(
+            ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "-C", tmp,
+             "-c", "model_reasoning_effort=low", "-o", f"{tmp}/out.txt", "--",
+             "Do not run commands or read files; answer from this message only.\n\n" + system + "\n\n" + user],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300, check=True,
+        )
+        text = Path(f"{tmp}/out.txt").read_text()
     if not text.strip():
-        raise RuntimeError("empty completion: " + json.dumps(message)[:1500])
+        raise RuntimeError("empty completion from codex exec")
     text = re.sub(r"^```[a-z]*\n?|```$", "", text).strip().strip('"')
     return text
 
@@ -325,7 +300,7 @@ def main() -> None:
     parser.add_argument(
         "--squeeze",
         action="store_true",
-        help="Experiment: ask Claude to write the prompt. Not the delivered path.",
+        help="Experiment: ask a model (codex exec, the subscription) to write the prompt. Not the delivered path.",
     )
     parser.add_argument(
         "--direct",
