@@ -5,6 +5,9 @@
 [![Demo](https://img.shields.io/badge/🎮-Demo-green)](https://research.nvidia.com/labs/adlr/personaplex/)
 [![Discord](https://img.shields.io/badge/Discord-Join-purple?logo=discord)](https://discord.gg/5jAXrrbwRb)
 
+# Quick Demo
+https://github.com/user-attachments/assets/30be4457-6ca5-4a64-a933-bad8908e4252
+
 PersonaPlex is a real-time, full-duplex speech-to-speech conversational model that enables persona control through text-based role prompts and audio-based voice conditioning. Trained on a combination of synthetic and real conversations, it produces natural, low-latency spoken interactions with a consistent persona. PersonaPlex is based on the [Moshi](https://arxiv.org/abs/2410.00037) architecture and weights.
 
 **NEW:** the system prompt (voice + text) now stays in the model's context for the whole conversation instead of dropping out of context. The prompt also acts as the attention sink. This enabled endless stable conversations while preserving voice and role. However, conversation memory is still limited to a sliding window of the last ~2.5 minutes ((2048-system_prompt_frames)/12.5). Also the system prompt is loaded in one prefill instead of stepping though token-by-token. Both are on by default; see [Endless Conversations](#endless-conversations).
