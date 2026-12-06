@@ -1,0 +1,26 @@
+{
+  "scope": "Files Jon added on this fork, plus the two client files whose new comments this sweep shortened. Unlisted files are not checked, so upstream NVIDIA comments do not fail the ratchet. moshi/moshi/server.py is omitted: the fork changes one expression there and none of its comments.",
+  "files": {
+    "client/src/pages/Conversation/hooks/useModelParams.ts": [1, 1],
+    "client/src/pages/Queue/Queue.tsx": [3, 3],
+    "fleet/README.md": [0, 0],
+    "fleet/call_setup.py": [3, 3],
+    "fleet/phase0/build_user_track.py": [1, 1],
+    "fleet/phase0/cues.py": [0, 0],
+    "fleet/phase0/drift_summary.json": [0, 0],
+    "fleet/phase0/pin-retest.md": [0, 0],
+    "fleet/phase0/prompts.py": [0, 0],
+    "fleet/phase0/reply_rubric.py": [1, 1],
+    "fleet/phase0/run_drift.py": [4, 4],
+    "fleet/phase0/score.py": [2, 2],
+    "fleet/phase0/score_adjudicated.py": [0, 0],
+    "fleet/phase0/score_runs.py": [3, 3],
+    "fleet/phase0/table.md": [0, 0],
+    "fleet/phase0/test_score.py": [0, 0],
+    "fleet/phase1/build_check_track.py": [3, 3],
+    "fleet/phase1/direct.md": [0, 0],
+    "fleet/phase1/narrative.md": [0, 0],
+    "fleet/phase1/round2.md": [0, 0],
+    "fleet/phase1/score_calls.py": [1, 1]
+  }
+}

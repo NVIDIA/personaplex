@@ -1,8 +1,4 @@
-"""Build the 24 kHz mono user track for the drift test.
-
-Speech comes from edge-tts (en-US-JennyNeural). fish-speech is left alone:
-it is not running, and a restart would take the shared GPU for a long warmup.
-"""
+"""Speech is edge-tts; fish-speech stays stopped so a restart does not take the shared GPU."""
 
 from __future__ import annotations
 

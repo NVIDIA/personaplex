@@ -126,7 +126,7 @@ const Homepage = ({
 }
 
 export const Queue:FC = () => {
-  const theme = "light" as const;  // Always use light theme
+  const theme = "light" as const;
   const [searchParams] = useSearchParams();
   const overrideWorkerAddr = searchParams.get("worker_addr");
   const [hasMicrophoneAccess, setHasMicrophoneAccess] = useState<boolean>(false);
@@ -136,7 +136,6 @@ export const Queue:FC = () => {
   const audioContext = useRef<AudioContext | null>(null);
   const worklet = useRef<AudioWorkletNode | null>(null);
   
-  // enable eruda in development
   useEffect(() => {
     if(env.VITE_ENV === "development") {
       eruda.init();
@@ -164,8 +163,7 @@ export const Queue:FC = () => {
   const startProcessor = useCallback(async () => {
     if(!audioContext.current) {
       audioContext.current = new AudioContext();
-      // Prewarm decoder worker as soon as we have audio context
-      // This gives WASM time to load while user grants mic access
+      // Prewarm the decoder while the microphone permission dialog is up.
       prewarmDecoderWorker(audioContext.current.sampleRate);
     }
     if(worklet.current) {
@@ -190,9 +188,7 @@ export const Queue:FC = () => {
     }
   }, [startProcessor, getMicrophoneAccess]);
 
-  // A call link with ?autostart=1 should begin the conversation on that tap.
-  // The URL voice has to be one of the picker presets. An unknown voice
-  // does not start; the Connect button stays, on a real preset.
+  // autostart=1 starts only for a picker-preset voice; an unknown voice leaves Connect on a real preset.
   const autostarted = useRef(false);
   useEffect(() => {
     if (autostarted.current) return;

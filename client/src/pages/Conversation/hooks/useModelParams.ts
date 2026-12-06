@@ -11,8 +11,7 @@ export const DEFAULT_REPETITION_PENALTY = 1.0;
 export const DEFAULT_TEXT_PROMPT = "You are a wise and friendly teacher. Answer questions or provide advice in a clear and engaging way.";
 export const DEFAULT_VOICE_PROMPT = "NATF0.pt";
 
-// A call link can open the queue with the prompt already filled in.
-// PersonaPlex otherwise takes the prompt only from this box, once, at connect.
+// URL prefill: the client reads the text prompt from this box once, at connect.
 function prefillFromUrl(): { textPrompt?: string; voicePrompt?: string } {
   if (typeof window === "undefined") return {};
   const params = new URLSearchParams(window.location.search);

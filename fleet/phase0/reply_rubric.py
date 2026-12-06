@@ -1,8 +1,4 @@
-"""Reply-window rubric shared with fleet/phase2/adjudicate.py.
-
-The window scorer in score.py credits a fact anywhere between one question and the
-next. This rubric reads only the reply to the question that was asked.
-"""
+"""Scores only the reply to the asked question, not a mention anywhere before the next cue."""
 
 from __future__ import annotations
 
@@ -40,7 +36,6 @@ def utterances(events: list[dict]) -> list[dict]:
 
 
 def reply(events: list[dict], cues: list[dict], index: int) -> tuple[str, str]:
-    """Return (kept reply text, dropped text) for the question at cues[index]."""
     cue = cues[index]
     lo = float(cue["t"]) - LEAD_S
     nxt = float(cues[index + 1]["t"]) if index + 1 < len(cues) else float(cue["t"]) + HORIZON_S

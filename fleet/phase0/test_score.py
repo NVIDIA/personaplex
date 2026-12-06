@@ -1,5 +1,3 @@
-"""Negated and unrelated phrases are not right answers."""
-
 from __future__ import annotations
 
 import re
