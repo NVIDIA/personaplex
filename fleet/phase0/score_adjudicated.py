@@ -1,9 +1,3 @@
-"""Score a drift directory with the reply-window rubric.
-
-Phase 0 (no --call) uses the planted-fact patterns in score.py.
-Phase 1 (--call call.json) uses that call's answer key.
-"""
-
 from __future__ import annotations
 
 import argparse

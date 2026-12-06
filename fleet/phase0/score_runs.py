@@ -1,10 +1,3 @@
-"""Turn drift run JSON into the Phase 0 accuracy table.
-
-Reads the user-track manifest and each run's timed tokens.
-Writes drift_summary.json (including the reconnect note Phase 1 reads)
-and table.md next to the runs.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -96,11 +89,7 @@ def main() -> None:
             f"| {length} | {s['n']} | {s['tokens_mean']} | {s['startup_mean_s']} | {s['startup_min_s']} | {s['startup_max_s']} | {s['rtf_mean']} |"
         )
 
-    # Phase 0 plants one fact at each clock time. Minute 1 is the name.
-    # Minute 3 is the launch date. A length holds when each of those is
-    # right in at least 4 of the 6 runs. Longer prompts did not raise that
-    # accuracy and they add startup silence, so the cap is the shortest
-    # length that holds.
+    # A length holds when minute-1 and minute-3 are each right in at least 4 of 6 runs; the cap is the shortest such length.
     minute3 = {}
     minute1 = {}
     for length in sorted({k[0] for k in buckets}):
@@ -128,8 +117,7 @@ def main() -> None:
             break
     if cap is None:
         cap = 50
-    # Later minutes on the length we would ship. Other lengths do not
-    # decide the warning.
+    # Only later minutes of the shipped length decide the reconnect warning.
     later_collapse = False
     for key, counts in buckets.items():
         if key[0] == cap and key[1] in (270, 360, 450):
@@ -162,7 +150,7 @@ def main() -> None:
     }
     (args.out / "drift_summary.json").write_text(json.dumps(summary, indent=2))
     (args.out / "detail.json").write_text(json.dumps(detail, indent=2))
-    # Phase 1 reads this path.
+    # Phase 1 reads this copy of drift_summary.json.
     shared = Path(__file__).resolve().parent / "drift_summary.json"
     shared.write_text(json.dumps(summary, indent=2))
     print(text)

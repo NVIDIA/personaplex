@@ -1,10 +1,3 @@
-"""User-side script for the 8-minute drift track.
-
-Fact checks start at 1:00, 3:00, 4:30, 6:00, and 7:30.
-Other questions sit between them. A few gaps are shorter or longer than
-30-40 seconds because those five clock times are fixed.
-"""
-
 from __future__ import annotations
 
 DURATION_S = 480.0

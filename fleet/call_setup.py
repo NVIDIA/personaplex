@@ -1,17 +1,3 @@
-"""Build one PersonaPlex call link from the fleet databases.
-
-The web client does not read a prompt from the address on its own.
-This script writes the prompt, checks that five facts are actually in it,
-and writes producer.html with one link that opens the queue already filled in.
-
-The delivered prompt is six short sentences from the sourced facts.
-Phase 0's word cap is a hard limit on that path. A model squeeze
-(--squeeze: the Spark's own `codex exec` login, the ChatGPT subscription,
-no per-call bill) and the older narrative template are experiment flags only.
-FLEET-1821, Nov 28 2026: the squeeze moved off OpenRouter (it was Sonnet 4.6
-there) after Jon: "we should not be calling models that we have subs for".
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -29,7 +15,7 @@ from pathlib import Path
 NEWS_URL = "https://limitededitionjonathan.com/news-factory"
 SUBSTACK_FEED = "https://limitededitionjonathan.substack.com/feed"
 ORIGIN = "https://spark-3368.tail6e7cfb.ts.net:8998/"
-# The squeeze is a word cap over facts we already filtered: Codex's default model at low effort is enough.
+# FLEET-1821: squeeze uses codex exec on the ChatGPT subscription, not a billed API.
 MODEL = "codex"
 VOICE = "NATF2.pt"
 FLEET_SQL = Path.home() / ".claude/skills/fleet-context/scripts/fleet-sql"
@@ -239,7 +225,6 @@ person facts, project_context, and the graph.</p>
 
 
 def phase0_word_cap() -> int:
-    """The length Phase 0 showed still holds at minute 3. Hard limit for the delivered path."""
     summary = Path(__file__).resolve().parent / "phase0" / "drift_summary.json"
     if summary.exists():
         cap = json.loads(summary.read_text()).get("word_cap")
@@ -249,12 +234,7 @@ def phase0_word_cap() -> int:
 
 
 def spoken_prompt(facts: dict) -> str:
-    """The prompt the launcher ships. Each sourced fact is its own sentence.
-
-    The page is its own sentence. The story names its company twice so
-    a later company fact is not substituted for it. The company name is
-    spoken again where the co-founder is stated.
-    """
+    """Story and company stay separate sentences so a later company fact is not substituted for the story."""
     return (
         f"Your name is {facts['name']}. "
         f"You work for {facts['employer']}. "
@@ -267,10 +247,6 @@ def spoken_prompt(facts: dict) -> str:
 
 
 def direct_prompt(facts: dict) -> str:
-    """Experiment only. The 48-word template from the first Phase 1 pass.
-
-    It scored 4, 4, and 3. The delivered path is spoken_prompt.
-    """
     return (
         f"Your name is {facts['name']}. "
         f"You work for {facts['employer']}. "
@@ -328,7 +304,6 @@ def main() -> None:
     bundle = sources()
     topic = args.topic.strip()
     if topic:
-        # The requested topic is the story the episode is about.
         bundle["facts"]["story"] = topic
         bundle["topic"] = topic
     args.out.mkdir(parents=True, exist_ok=True)

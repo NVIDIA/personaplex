@@ -1,8 +1,3 @@
-"""Score the three Phase 1 calls. Each call must get 4 of 5 facts right.
-
-Patterns come from call.json so the answer key matches the prompt that was spoken.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -17,8 +12,7 @@ from score import score_track  # noqa: E402
 
 def patterns_for(facts: dict) -> dict:
     def phrase(value: str) -> re.Pattern:
-        # Bound the phrase so "AI Cred" does not match "AI Credentials"
-        # and "Jon Jones" does not match a different name that merely overlaps.
+        # Word boundaries so "AI Cred" does not match "AI Credentials".
         body = re.escape(value)
         return re.compile(rf"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])", re.IGNORECASE)
 

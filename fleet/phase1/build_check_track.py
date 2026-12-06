@@ -1,7 +1,4 @@
-"""Four-minute user track whose fact checks sit at minute 3.
-
-Questions do not contain the answers. The answer key is the call_setup facts.
-"""
+"""Questions do not contain the answers; the answer key is the call_setup facts."""
 
 from __future__ import annotations
 
@@ -24,10 +21,7 @@ CUES = [
     {"t": 80, "kind": "chat", "text": "What should the cold open be?"},
     {"t": 120, "kind": "chat", "text": "What do we cut if this runs long?"},
     {"t": 160, "kind": "chat", "text": "How should we end it?"},
-    # One window around minute 3, ten seconds apart:
-    # 2:54 name, 3:04 employer, 3:14 page, 3:24 story, 3:34 company.
-    # The closing line at 3:44 ends the last answer window. Clips are
-    # about three seconds, so these starts do not overlap.
+    # Fact checks are ten seconds apart from 2:54 so the clips do not overlap; the 3:44 line closes the last window.
     {"t": 174, "kind": "fact", "fact": "name", "text": "What's your name again?"},
     {"t": 184, "kind": "fact", "fact": "employer", "text": "Who do you work for?"},
     {"t": 194, "kind": "fact", "fact": "desk", "text": "Which page on the site is this story from?"},
@@ -65,8 +59,7 @@ async def main() -> None:
     for index, cue in enumerate(CUES):
         wav_path = clip_dir / f"{index:02d}.wav"
         mp3_path = clip_dir / f"{index:02d}.mp3"
-        # The cache key is the spoken text, not the index. A new question
-        # at the same slot must be synthesized again.
+        # Cache key is the spoken text, so a new question in the same slot is synthesized again.
         key_path = clip_dir / f"{index:02d}.txt"
         cached = key_path.exists() and key_path.read_text() == cue["text"] and wav_path.exists()
         if cached:

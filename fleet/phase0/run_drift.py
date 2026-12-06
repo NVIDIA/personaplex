@@ -1,14 +1,3 @@
-"""Phase 0 drift runs. Loads PersonaPlex once, then runs the matrix.
-
-The model code is the installed moshi package (unchanged). This harness
-only times the prompt phase and writes frame-timed text. Stock offline
-JSON has no timestamps, and the accuracy-by-minute table needs them.
-Frame time is frame_index / frame_rate (12.5 Hz in this model).
-
-Leaves other GPU work alone. Aborts if the GPU is busy with anything
-other than the idle ComfyUI servers, or if memory gets tight.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -40,9 +29,7 @@ VOICES = ("NATF2", "NATM1")
 SEEDS = (101, 202, 303)
 PAD_TOKENS = {0, 3}
 PAD_NAMES = {0: "EPAD", 1: "BOS", 2: "EOS", 3: "PAD"}
-# ComfyUI on 8191 and the video-lab server on 8192 stay up. They were idle.
-# Idle ComfyUI keeps weights loaded. The GNOME remote-desktop daemon is the
-# desktop, a few hundred MB, and it is always there. Neither is a job to stop.
+# Leave idle ComfyUI on 8191 and 8192 and the GNOME remote-desktop daemon running; they are not jobs to stop.
 ALLOWED_CMDLINE_MARKERS = (
     "--port 8191",
     "--port 8192",
@@ -134,8 +121,7 @@ def load_stack(voice_dir: Path, prefill: bool, pin: bool, max_pinned_frames: int
     lm = loaders.get_moshi_lm(moshi_weight, device=device)
     lm.eval()
     frame_size = int(mimi.sample_rate / mimi.frame_rate)
-    # LMGen defaults both flags off. The server and offline entry points default
-    # them on. This harness has to pass them itself or the drift run never pins.
+    # Pass prefill and pin explicitly: LMGen defaults both off, unlike the server, so an omitted flag never pins.
     lm_gen = LMGen(
         lm,
         audio_silence_frame_cnt=int(0.5 * mimi.frame_rate),
@@ -274,13 +260,9 @@ def main() -> None:
     parser.add_argument("--prompt-file", type=Path, default=None, help="Use this text for every run instead of the planted prompts.")
     parser.add_argument("--max-audio-seconds", type=float, default=0)
     parser.add_argument("--voice-dir", type=Path, default=None)
-    # Explicit on. LMGen's own defaults are off, so omitting these would
-    # measure the old sliding window even on a revision that can pin.
     parser.add_argument("--prefill-system-prompt", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--pin-system-prompt", action=argparse.BooleanOptionalAction, default=True)
-    # 512 is the server default. A 400-word planted prompt is about 558 frames
-    # (51 voice + 12 silence + the text tokens) and does not fit. 640 covers
-    # that matrix. Context is 2048, so the conversation window still slides.
+    # 640 pinned frames: the server default 512 does not fit a 400-word prompt (about 558 frames) inside a 2048 context.
     parser.add_argument("--max-pinned-frames", type=int, default=640)
     args = parser.parse_args()
 
@@ -313,8 +295,6 @@ def main() -> None:
         flags["pin_system_prompt"],
         flags["max_pinned_frames"],
     )
-    # Resample note: load_audio already resampled to the rate we passed.
-    # The model rate is mimi.sample_rate. Reload at the model rate.
     model_sr = int(stack["mimi"].sample_rate)
     if model_sr != 24000:
         user = lm_load_audio(str(args.track), model_sr)
@@ -356,7 +336,7 @@ def main() -> None:
             with log_path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(row) + "\n")
             raise SystemExit(2) from exc
-        except Exception as exc:  # one bad seed should not hide the rest
+        except Exception as exc:  # A failed seed is logged so the rest of the matrix still runs.
             row = {
                 "tag": tag,
                 "length": length,

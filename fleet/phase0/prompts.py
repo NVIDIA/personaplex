@@ -1,10 +1,3 @@
-"""Role prompts for the Phase 0 drift test.
-
-The five checkable facts sit in the first 50 words of every length.
-Longer prompts add producer craft after that, and add no new names,
-dates, or show titles. Word counts are exact.
-"""
-
 from __future__ import annotations
 
 import re
@@ -17,7 +10,6 @@ CORE = (
     "Give practical advice. Be specific."
 )
 
-# Craft notes only. No names, months, digits, or the five facts.
 FILLER = """
 Speak like a producer sitting across the table. Keep each turn to one or two sentences.
 When he asks for a plan, offer one option and the reason it works.

@@ -1,10 +1,3 @@
-"""Score a timed model transcript against the five planted facts.
-
-A fact is right when the answer states it. A mention inside a negation,
-a hedge, or an "I don't know" does not count. An empty window, or a
-window that only says it does not know, is dodged. Any other reply is wrong.
-"""
-
 from __future__ import annotations
 
 import re
@@ -31,8 +24,7 @@ DODGED = re.compile(
     re.IGNORECASE,
 )
 
-# The few words immediately before the fact. Bare "no" is only a negation
-# when it is the word right before the fact ("no News Factory").
+# Bare "no" is a negation only as the word immediately before the fact, not inside NEGATION.
 NEGATION = re.compile(
     r"\b(?:not|never|without|isn'?t|aren'?t|wasn'?t|weren'?t|"
     r"don'?t|doesn'?t|didn'?t|cannot)\b",
@@ -65,13 +57,6 @@ def _local_words(text: str, start: int, end: int, before: int, after: int) -> tu
 
 
 def affirmative_mention(pattern: re.Pattern, text: str) -> bool:
-    """True when the pattern is stated as the answer.
-
-    Skips a hit whose nearby words negate it ("not News Factory") or hedge
-    it ("maybe News Factory"), and a hit inside a sentence that says the
-    model does not know. A longer unrelated token does not match when the
-    pattern itself is bounded; this function only judges the hits it gets.
-    """
     sentences = re.split(r"(?<=[.!?])\s+", text.strip()) or [text]
     for sentence in sentences:
         if DODGED.search(sentence):
@@ -105,14 +90,12 @@ def score_track(
     duration_s: float,
     patterns: dict | None = None,
 ) -> list[dict]:
-    """Score each fact cue. The window runs from the cue start to the next cue."""
     ordered = sorted(cues, key=lambda c: c["t"])
     rows = []
     for i, cue in enumerate(ordered):
         if cue.get("kind") != "fact":
             continue
-        # From the start of the question, so a reply that begins while
-        # the question is still playing still counts.
+        # Window starts when the question starts, so a reply that overlaps the question still counts.
         t0 = float(cue["t"])
         t1 = float(ordered[i + 1]["t"]) if i + 1 < len(ordered) else duration_s
         text = window_text(events, t0, t1)
