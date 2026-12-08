@@ -40,7 +40,7 @@ python fleet/call_setup.py
 python fleet/call_setup.py --topic Baseten
 ```
 
-The delivered path renders each sourced fact as its own short sentence and stops at the Phase 0 cap (50 words). `--topic` replaces the News Factory story keyword. `--squeeze` (Claude, OpenRouter, `fleet get OPENROUTER_API_KEY`) and `--direct` (the earlier 48-word template) are experiment inputs. The page is `producer.html` next to the JSON. The link is `https://spark-3368.tail6e7cfb.ts.net:8998/?text_prompt=...&voice_prompt=NATF2.pt&autostart=1`. A voice in that URL that is not in the picker does not autostart. The Connect button stays.
+The delivered path renders each sourced fact as its own short sentence and stops at the Phase 0 cap (50 words). `--topic` replaces the News Factory story keyword. `--squeeze` (`codex exec` on the ChatGPT subscription) and `--direct` (the earlier 48-word template) are experiment inputs. The page is `producer.html` next to the JSON. The link is `https://spark-3368.tail6e7cfb.ts.net:8998/?text_prompt=...&voice_prompt=NATF2.pt&autostart=1`. A voice in that URL that is not in the picker does not autostart. The Connect button stays.
 
 The client reads `text_prompt` and `voice_prompt` from the page URL. The server only serves that client when started with `--static` pointed at a build of this client. The stock server serves the Hugging Face bundle, which ignores the page URL.
 
