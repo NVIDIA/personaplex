@@ -151,7 +151,8 @@ class ServerState:
         # self.lm_gen.top_k_text = max(1, int(request.query["text_topk"]))
         # self.lm_gen.top_k = max(1, int(request.query["audio_topk"]))
         
-        # Construct full voice prompt path
+        # Resolve and validate the voice prompt path up front (read-only), but only
+        # mutate the shared LMGen state once the session lock is held below.
         requested_voice_prompt_path = None
         voice_prompt_path = None
         if self.voice_prompt_dir is not None:
@@ -166,14 +167,13 @@ class ServerState:
                 )
             else:
                 voice_prompt_path = requested_voice_prompt_path
-                
-        if self.lm_gen.voice_prompt != voice_prompt_path:
-            if voice_prompt_path.endswith('.pt'):
-                # Load pre-saved voice prompt embeddings
-                self.lm_gen.load_voice_prompt_embeddings(voice_prompt_path)
-            else:
-                self.lm_gen.load_voice_prompt(voice_prompt_path)
-        self.lm_gen.text_prompt_tokens = self.text_tokenizer.encode(wrap_with_system_tags(request.query["text_prompt"])) if len(request.query["text_prompt"]) > 0 else None
+
+        text_prompt = request.query["text_prompt"]
+        text_prompt_tokens = (
+            self.text_tokenizer.encode(wrap_with_system_tags(text_prompt))
+            if len(text_prompt) > 0
+            else None
+        )
         seed = int(request["seed"]) if "seed" in request.query else None
 
         async def recv_loop():
@@ -263,6 +263,16 @@ class ServerState:
             clog.log("info", f"voice prompt: {voice_prompt_path} (requested: {requested_voice_prompt_path})")
         close = False
         async with self.lock:
+            # Loading the voice prompt and applying the text prompt mutate shared
+            # LMGen state used while building the system prompt, so they must
+            # happen under the session lock.
+            if self.lm_gen.voice_prompt != voice_prompt_path:
+                if voice_prompt_path.endswith('.pt'):
+                    # Load pre-saved voice prompt embeddings
+                    self.lm_gen.load_voice_prompt_embeddings(voice_prompt_path)
+                else:
+                    self.lm_gen.load_voice_prompt(voice_prompt_path)
+            self.lm_gen.text_prompt_tokens = text_prompt_tokens
             if seed is not None and seed != -1:
                 seed_all(seed)
 
