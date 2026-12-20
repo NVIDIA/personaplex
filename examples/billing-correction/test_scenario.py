@@ -5,7 +5,7 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
-from benchmark import score_review, write_scenario
+from scenario import score_review, write_scenario
 
 
 class BillingCorrectionTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class BillingCorrectionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "caller.wav"
-            with patch("benchmark.synthesize", return_value=audio.getvalue()):
+            with patch("scenario.synthesize", return_value=audio.getvalue()):
                 write_scenario(file)
             with wave.open(str(file), "rb") as scenario:
                 self.assertEqual(scenario.getframerate(), 100)
