@@ -163,6 +163,33 @@ def get_mimi(filename: str | Path,
     return model
 
 
+def _log_load_result(result, filename: str) -> None:
+    """Report the tensors that ``load_state_dict(strict=False)`` discarded.
+
+    The LM is loaded with ``strict=False``, so a checkpoint whose parameter
+    names do not match the model loads without raising: unmatched checkpoint
+    tensors are dropped and unmatched model parameters are left as they were.
+    ``load_state_dict`` reports both in its return value, so surfacing it is
+    the only way to tell a real load from a silent one.
+    """
+    if result.unexpected_keys:
+        sample = ", ".join(sorted(result.unexpected_keys)[:5])
+        logger.warning(
+            "%d tensor(s) in %s do not match any parameter of the model and "
+            "were ignored (e.g. %s). Quantized checkpoints (GPTQ, AWQ, "
+            "bitsandbytes) store weights under different names and cannot be "
+            "loaded by this function.",
+            len(result.unexpected_keys), filename, sample,
+        )
+    if result.missing_keys:
+        sample = ", ".join(sorted(result.missing_keys)[:5])
+        logger.warning(
+            "%d parameter(s) of the model are absent from %s and keep their "
+            "initial value (e.g. %s).",
+            len(result.missing_keys), filename, sample,
+        )
+
+
 def get_moshi_lm(
     filename: str | Path | None,
     copy_missing_weights: bool = True,
@@ -255,7 +282,8 @@ def get_moshi_lm(
     for key in state_dict:
         state_dict[key] = state_dict[key].to(device=dev, dtype=dtype)
     
-    model.load_state_dict(state_dict, strict=False, assign=True)
+    result = model.load_state_dict(state_dict, strict=False, assign=True)
+    _log_load_result(result, filename)
     model.eval()
     return model.to(device=device, dtype=dtype)
 
@@ -328,7 +356,8 @@ def _get_moshi_lm_with_offload(
             if not replaced:
                 logger.warning(f"Missing {name}")
 
-    model.load_state_dict(state_dict, strict=False, assign=True)
+    result = model.load_state_dict(state_dict, strict=False, assign=True)
+    _log_load_result(result, filename)
 
     # Determine target device
     dev = torch.device(device) if isinstance(device, str) else device
