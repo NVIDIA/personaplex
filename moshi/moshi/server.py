@@ -362,7 +362,9 @@ def _get_static_path(static: Optional[str]) -> Optional[str]:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default="localhost", type=str)
+    parser.add_argument("--host", default="0.0.0.0", type=str,
+                        help="Address to bind to, defaults to '0.0.0.0' (all interfaces). "
+                             "Use 'localhost' to accept loopback connections only.")
     parser.add_argument("--port", default=8998, type=int)
     parser.add_argument("--static", type=str)
     parser.add_argument("--gradio-tunnel", action='store_true', help='Activate a gradio tunnel.')
@@ -498,7 +500,7 @@ def main():
     if setup_tunnel is not None:
         tunnel = setup_tunnel('localhost', args.port, tunnel_token, None)
         logger.info(f"Tunnel started, if executing on a remote GPU, you can use {tunnel}.")
-    web.run_app(app, port=args.port, ssl_context=ssl_context)
+    web.run_app(app, host=args.host, port=args.port, ssl_context=ssl_context)
 
 
 with torch.no_grad():
