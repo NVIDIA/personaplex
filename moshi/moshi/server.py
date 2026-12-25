@@ -39,6 +39,7 @@ from typing import Literal, Optional
 import aiohttp
 from aiohttp import web
 from huggingface_hub import hf_hub_download
+from huggingface_hub.utils import EntryNotFoundError
 import numpy as np
 import sentencepiece
 import sphn
@@ -344,10 +345,16 @@ def _get_voice_prompt_dir(voice_prompt_dir: Optional[str], hf_repo: str) -> Opti
     return str(voices_dir)
 
 
-def _get_static_path(static: Optional[str]) -> Optional[str]:
+def _get_static_path(static: Optional[str], hf_repo: str = loaders.DEFAULT_REPO) -> Optional[str]:
     if static is None:
         logger.info("retrieving the static content")
-        dist_tgz = hf_hub_download("nvidia/personaplex-7b-v1", "dist.tgz")
+        try:
+            dist_tgz = hf_hub_download(hf_repo, "dist.tgz")
+        except EntryNotFoundError:
+            # Repos selected with --hf-repo (quantized or fine-tuned checkpoints)
+            # usually ship weights only, so fall back to the default Web UI bundle.
+            logger.info(f"{hf_repo} has no dist.tgz, using the one from {loaders.DEFAULT_REPO}")
+            dist_tgz = hf_hub_download(loaders.DEFAULT_REPO, "dist.tgz")
         dist_tgz = Path(dist_tgz)
         dist = dist_tgz.parent / "dist"
         if not dist.exists():
@@ -420,7 +427,7 @@ def main():
             f"Directory missing: {args.voice_prompt_dir}"
     logger.info(f"voice_prompt_dir = {args.voice_prompt_dir}")
 
-    static_path: None | str = _get_static_path(args.static)
+    static_path: None | str = _get_static_path(args.static, args.hf_repo)
     assert static_path is None or os.path.exists(static_path), \
         f"Static path does not exist: {static_path}."
     logger.info(f"static_path = {static_path}")
